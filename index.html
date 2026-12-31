@@ -10,8 +10,13 @@ h1{color:#d4af37}
 .card{background:#12332a;border-radius:16px;padding:16px;margin:14px 0}
 .row{display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #ffffff22}
 .next{color:#d4af37;font-weight:bold}
-button{background:#d4af37;border:0;border-radius:50%;width:150px;height:150px;font-size:34px;font-weight:bold}
+#btn{background:#d4af37;border:0;border-radius:50%;width:150px;height:150px;font-size:34px;font-weight:bold}
 small{color:#ffffff99}
+.tab{background:#12332a;color:#fff;border:1px solid #d4af37;border-radius:20px;padding:10px 18px;margin:4px;font-size:16px}
+.tab.on{background:#d4af37;color:#0b1f1a;font-weight:bold}
+.zekr{background:#12332a;border-radius:16px;padding:16px;margin:10px 0;text-align:right;line-height:2;cursor:pointer}
+.zekr .n{float:left;background:#d4af37;color:#0b1f1a;border-radius:50%;width:38px;height:38px;text-align:center;line-height:38px;font-weight:bold}
+.done{opacity:.35}
 </style>
 </head>
 <body>
@@ -30,26 +35,40 @@ small{color:#ffffff99}
 <button id="btn" onclick="tap()">0</button>
 <p><small>اضغط للعد، وبعد ٣٣ ينتقل للذكر اللي بعده</small></p>
 </div>
+<div>
+<button class="tab on" id="t-morning" onclick="show('morning')">أذكار الصباح</button>
+<button class="tab" id="t-evening" onclick="show('evening')">أذكار المساء</button>
+<button class="tab" id="t-dua" onclick="show('dua')">الأدعية</button>
+</div>
+<p><small>اضغط الذكر بعد ما تقوله وينقص عدّاده</small></p>
+<div id="list"></div>
+<div class="card">
+<h3>مسابقة دينية</h3>
+<div id="quiz"><button class="tab on" onclick="startQuiz()">ابدأ مسابقة (١٠ أسئلة)</button></div>
+</div>
 <small>مواقيت الصلاة: طريقة أم القرى، عبر Aladhan. قد تختلف دقيقة عن مسجدك.</small>
 <script>
 document.getElementById('hijri').textContent =
-new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{dateStyle:'full'}).format(new Date());
+new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{dateStyle:'full',timeZone:'Asia/Riyadh'}).format(new Date());
 
 const names={Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
 let list=[];
-fetch('https://api.aladhan.com/v1/timingsByCity?city=Riyadh&country=Saudi%20Arabia&method=4')
+fetch('https://api.aladhan.com/v1/timings?latitude=24.7136&longitude=46.6753&method=4&school=0')
 .then(r=>r.json()).then(d=>{
   const t=d.data.timings;
   list=Object.keys(names).map(k=>{
-    const parts=t[k].split(':');
+    const time=t[k].slice(0,5);
+    const parts=time.split(':');
     const date=new Date();
     date.setHours(Number(parts[0]),Number(parts[1]),0,0);
-    return {k:k,name:names[k],time:t[k],date:date};
+    return {k:k,name:names[k],time:time,date:date};
   });
   document.getElementById('times').innerHTML =
     list.map(x=>'<div class="row" id="r'+x.k+'"><span>'+x.name+'</span><span>'+x.time+'</span></div>').join('');
   tick();
   setInterval(tick,1000);
+}).catch(function(){
+  document.getElementById('times').textContent='تعذر جلب المواقيت، تحقق من الاتصال';
 });
 
 function tick(){
@@ -85,6 +104,130 @@ function tap(){
   }
   document.getElementById('btn').textContent=c;
 }
+
+const kursi='اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ';
+const ikhlas='قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ';
+const falaq='قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِن شَرِّ مَا خَلَقَ ۝ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ';
+const nas='قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ ۝ مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ';
+const sayyid='اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك عليّ، وأبوء بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت';
+
+const data={
+morning:[
+[kursi,1],[ikhlas,3],[falaq,3],[nas,3],[sayyid,1],
+['أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير',1],
+['اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور',1],
+['رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد صلى الله عليه وسلم نبيًا',3],
+['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم',3],
+['حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم',7],
+['سبحان الله وبحمده',100],
+['لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير',10]
+],
+evening:[
+[kursi,1],[ikhlas,3],[falaq,3],[nas,3],[sayyid,1],
+['أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير',1],
+['اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير',1],
+['رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد صلى الله عليه وسلم نبيًا',3],
+['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم',3],
+['أعوذ بكلمات الله التامات من شر ما خلق',3],
+['حسبي الله لا إله إلا هو، عليه توكلت وهو رب العرش العظيم',7],
+['سبحان الله وبحمده',100]
+],
+dua:[
+['ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار',1],
+['اللهم إني أسألك العفو والعافية في الدنيا والآخرة',1],
+['يا مقلب القلوب ثبت قلبي على دينك',1],
+['اللهم أعني على ذكرك وشكرك وحسن عبادتك',1],
+['اللهم إني أعوذ بك من الهم والحزن، والعجز والكسل، والبخل والجبن، وضلع الدين وغلبة الرجال',1],
+['رب اغفر لي ولوالدي وللمؤمنين يوم يقوم الحساب',1],
+['اللهم إنك عفو تحب العفو فاعف عني',1],
+['لا إله إلا أنت سبحانك إني كنت من الظالمين',1],
+['حسبنا الله ونعم الوكيل',1],
+['اللهم صل وسلم على نبينا محمد',10]
+]
+};
+
+function show(key){
+  ['morning','evening','dua'].forEach(function(k){
+    document.getElementById('t-'+k).className='tab'+(k===key?' on':'');
+  });
+  document.getElementById('list').innerHTML=data[key].map(function(item){
+    return '<div class="zekr" onclick="dec(this)"><span class="n">'+item[1]+'</span>'+item[0]+'</div>';
+  }).join('');
+}
+function dec(el){
+  const n=el.querySelector('.n');
+  let v=Number(n.textContent);
+  if(v>0)v--;
+  n.textContent=v;
+  if(v===0)el.className='zekr done';
+}
+
+const surahs=['الفاتحة','البقرة','آل عمران','النساء','المائدة','الأنعام','الأعراف','الأنفال','التوبة','يونس','هود','يوسف','الرعد','إبراهيم','الحجر','النحل','الإسراء','الكهف','مريم','طه','الأنبياء','الحج','المؤمنون','النور','الفرقان','الشعراء','النمل','القصص','العنكبوت','الروم','لقمان','السجدة','الأحزاب','سبأ','فاطر','يس','الصافات','ص','الزمر','غافر','فصلت','الشورى','الزخرف','الدخان','الجاثية','الأحقاف','محمد','الفتح','الحجرات','ق','الذاريات','الطور','النجم','القمر','الرحمن','الواقعة','الحديد','المجادلة','الحشر','الممتحنة','الصف','الجمعة','المنافقون','التغابن','الطلاق','التحريم','الملك','القلم','الحاقة','المعارج','نوح','الجن','المزمل','المدثر','القيامة','الإنسان','المرسلات','النبأ','النازعات','عبس','التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق','الأعلى','الغاشية','الفجر','البلد','الشمس','الليل','الضحى','الشرح','التين','العلق','القدر','البينة','الزلزلة','العاديات','القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون','الكوثر','الكافرون','النصر','المسد','الإخلاص','الفلق','الناس'];
+const months=['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+const manual=[
+['كم عدد أركان الإسلام؟','٥','٦','٤'],
+['كم عدد أركان الإيمان؟','٦','٥','٧'],
+['أول سورة نزلت؟','العلق','الفاتحة','المدثر'],
+['أطول سورة في القرآن؟','البقرة','آل عمران','النساء'],
+['أقصر سورة في القرآن؟','الكوثر','العصر','الإخلاص'],
+['كم عدد أجزاء القرآن؟','٣٠','٢٠','٤٠'],
+['من أول من أسلم من الرجال الأحرار؟','أبو بكر الصديق','عمر بن الخطاب','علي بن أبي طالب'],
+['من أول شهيدة في الإسلام؟','سمية أم عمار','خديجة','فاطمة'],
+['في أي شهر نزل القرآن؟','رمضان','شعبان','رجب'],
+['كم ركعة صلاة الفجر؟','٢','٣','٤'],
+['كم ركعة صلاة المغرب؟','٣','٢','٤'],
+['كم ركعة صلاة العشاء؟','٤','٣','٢'],
+['من النبي الذي ابتلعه الحوت؟','يونس','يوسف','أيوب'],
+['من النبي صاحب السفينة؟','نوح','هود','صالح'],
+['من كليم الله؟','موسى','عيسى','إبراهيم'],
+['من خليل الله؟','إبراهيم','إسماعيل','يعقوب'],
+['أين تقع الكعبة؟','مكة','المدينة','الطائف'],
+['ما أول مسجد أسس على التقوى؟','مسجد قباء','المسجد النبوي','المسجد الحرام'],
+['كم عدد أبواب الجنة؟','٨','٧','٩'],
+['من أول مؤذن في الإسلام؟','بلال بن رباح','زيد بن حارثة','سلمان الفارسي'],
+['سورة تسمى قلب القرآن؟','يس','الكهف','الملك'],
+['سورة تعدل ثلث القرآن؟','الإخلاص','الفاتحة','الكوثر'],
+['في أي عام كانت الهجرة؟','١ هـ','٢ هـ','٥ هـ'],
+['غزوة بدر كانت في شهر؟','رمضان','شوال','محرم']
+];
+function rnd(n){return Math.floor(Math.random()*n);}
+function shuffle(a){for(let j=a.length-1;j>0;j--){const k=rnd(j+1);const t=a[j];a[j]=a[k];a[k]=t;}return a;}
+function otherSurah(notIdx){
+  let x;
+  do{x=rnd(114);}while(x===notIdx);
+  return x;
+}
+function makeQ(){
+  const type=rnd(6);
+  if(type===0){const i=rnd(114);return{q:'ما ترتيب سورة '+surahs[i]+' في المصحف؟',a:String(i+1),o:shuffle([String(i+1),String(((i+7)%114)+1),String(((i+53)%114)+1)])};}
+  if(type===1){const i=rnd(113);const a=i+1;let b=otherSurah(a);let d=otherSurah(a);while(d===b)d=otherSurah(a);return{q:'ما السورة التي تأتي بعد سورة '+surahs[i]+'؟',a:surahs[a],o:shuffle([surahs[a],surahs[b],surahs[d]])};}
+  if(type===2){const i=1+rnd(113);const a=i-1;let b=otherSurah(a);let d=otherSurah(a);while(d===b)d=otherSurah(a);return{q:'ما السورة التي تأتي قبل سورة '+surahs[i]+'؟',a:surahs[a],o:shuffle([surahs[a],surahs[b],surahs[d]])};}
+  if(type===3){const i=rnd(12);return{q:'ما ترتيب شهر '+months[i]+' في السنة الهجرية؟',a:String(i+1),o:shuffle([String(i+1),String(((i+3)%12)+1),String(((i+7)%12)+1)])};}
+  if(type===4){let a=rnd(114),b=rnd(114);if(a===b)b=(b+1)%114;const d=Math.abs(a-b);return{q:'كم الفرق بين ترتيب سورة '+surahs[a]+' وسورة '+surahs[b]+'؟',a:String(d),o:shuffle([String(d),String(d+2),String(d>2?d-2:d+5)])};}
+  const m=manual[rnd(manual.length)];
+  return{q:m[0],a:m[1],o:shuffle([m[1],m[2],m[3]])};
+}
+let qNum=0,qScore=0,qCur=null,qSeen=[],qLock=false;
+function startQuiz(){qNum=0;qScore=0;qSeen=[];nextQ();}
+function nextQ(){
+  if(qNum>=10){
+    document.getElementById('quiz').innerHTML='<h2>نتيجتك: '+qScore+' من ١٠</h2><button class="tab on" onclick="startQuiz()">مسابقة جديدة</button>';
+    return;
+  }
+  do{qCur=makeQ();}while(qSeen.indexOf(qCur.q)>-1);
+  qSeen.push(qCur.q);qNum++;
+  qLock=false;
+  document.getElementById('quiz').innerHTML='<p>السؤال '+qNum+' من ١٠</p><h3>'+qCur.q+'</h3>'+
+    qCur.o.map(function(o){return '<button class="tab" onclick="answer(this)">'+o+'</button>';}).join('');
+}
+function answer(btn){
+  if(qLock)return;
+  qLock=true;
+  if(btn.textContent===qCur.a){qScore++;btn.style.background='#2e7d32';btn.style.color='#fff';}
+  else{btn.style.background='#b71c1c';btn.style.color='#fff';}
+  setTimeout(nextQ,900);
+}
+show('morning');
 </script>
 </body>
-</html> 
+</html>
